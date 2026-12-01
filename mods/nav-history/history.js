@@ -1,3 +1,6 @@
+// Nav history for Herdr · https://github.com/dawidope/herdr-nav-history
+// SPDX-License-Identifier: MIT · Copyright (c) 2026 Dawid Wenderski
+//
 // Browser-style back/forward over the places you've been. A place is a pane
 // (with its tab and space) plus the side panel shown beside it: "files",
 // "changes" or null. Pure: no Herdr calls, so it can be tested with plain node.

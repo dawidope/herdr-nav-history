@@ -1,3 +1,6 @@
+// Nav history for Herdr · https://github.com/dawidope/herdr-nav-history
+// SPDX-License-Identifier: MIT · Copyright (c) 2026 Dawid Wenderski
+//
 // Back/forward through the places you've been, like a browser: the mouse side
 // buttons, keys, or a list. A place is a pane (so agents, terminals, tabs and
 // spaces) plus the side panel shown beside it (Files, Changes or none).
@@ -25,6 +28,8 @@ import {
 } from "herdr";
 import { createHistory, observe, step, timeline, save, load, configure, parseSettings, DEFAULTS } from "./history.js";
 
+/** This build. Keep in step with CHANGELOG.md (a test checks). */
+export const VERSION = "0.1.0";
 const NAME = "nav-history";
 // Herdr reads an overlay size of 1 or less as a share of the window: keep it above 1.
 const SIZE = 2;
@@ -177,7 +182,7 @@ export default class NavHistory extends View {
       const h = this.history ?? createHistory();
       const now = h.current ? describe(h.current) : null;
       notify({
-        title: "Nav history",
+        title: `Nav history ${VERSION}`,
         body: `back: ${h.back.length} · forward: ${h.forward.length}` + (now ? ` · now: ${now.name}${h.current.panel ? ` + ${PANEL_NAMES[h.current.panel] ?? h.current.panel}` : ""}` : ""),
         timeout: 4000,
       });

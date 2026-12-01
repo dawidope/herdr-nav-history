@@ -3,13 +3,55 @@ name: test
 on:
   push:
   pull_request:
+  # Daily, so a new Herdr release is checked within a day of shipping.
+  schedule:
+    - cron: "41 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  test:
+  unit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/history.test.mjs
+      - run: node --test tests/history.test.mjs tests/version.test.mjs
+
+  # Load the mod the way Herdr does, with `herdr-app check`, on the latest
+  # Herdr release (macOS, as herdr-recall does), in a fresh home.
+  herdr-check:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the latest Herdr
+        run: |
+          curl -fsSL --retry 3 https://releases.herdr.dev/app/latest.json -o "$RUNNER_TEMP/latest.json"
+          version=$(jq -r .version "$RUNNER_TEMP/latest.json")
+          url=$(jq -r '.targets["macos-aarch64"].url' "$RUNNER_TEMP/latest.json")
+          want=$(jq -r '.targets["macos-aarch64"].sha256' "$RUNNER_TEMP/latest.json")
+          curl -fsSL --retry 3 "$url" -o "$RUNNER_TEMP/herdr.tar.gz"
+          got=$(shasum -a 256 "$RUNNER_TEMP/herdr.tar.gz" | cut -d' ' -f1)
+          [ "$got" = "$want" ] || { echo "::error::sha256 $got, latest.json says $want"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/herdr"
+          tar -xzf "$RUNNER_TEMP/herdr.tar.gz" -C "$RUNNER_TEMP/herdr"
+          herdr=$(find "$RUNNER_TEMP/herdr" -path '*Contents/MacOS/*' -type f -perm -u+x | head -1)
+          [ -n "$herdr" ] || { echo "::error::no Herdr binary in the download"; exit 1; }
+          "$herdr" --version
+          echo "HERDR=$herdr" >> "$GITHUB_ENV"
+          echo "### Herdr $version" >> "$GITHUB_STEP_SUMMARY"
+      - name: herdr-app check mods/nav-history
+        run: HERDR_APP_HOME=$(mktemp -d) "$HERDR" check mods/nav-history
+      # A misspelt call must fail the check, or a pass above means nothing.
+      - name: A broken copy fails
+        run: |
+          cp -R mods/nav-history "$RUNNER_TEMP/broken"
+          perl -0pi -e 's/  render\(_cx\) \{\n/  render(_cx) {\n    div().not_a_real_call();\n/' "$RUNNER_TEMP/broken/main.js"
+          grep -q not_a_real_call "$RUNNER_TEMP/broken/main.js" || { echo "::error::couldn't break the copy"; exit 1; }
+          if HERDR_APP_HOME=$(mktemp -d) "$HERDR" check "$RUNNER_TEMP/broken"; then
+            echo "::error::the broken copy passed: the check can't fail"; exit 1
+          fi

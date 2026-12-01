@@ -121,6 +121,12 @@ herdr-app check mods/nav-history
 
 Saving a file in your installed copy reloads it live.
 
+## Version
+
+See [CHANGELOG.md](CHANGELOG.md). **Nav history: status** shows the version you
+have installed. To update, copy `mods/nav-history/` over your copy again (saving
+reloads it live; your history and `nav-history.json` stay).
+
 ## License
 
-MIT
+[MIT](LICENSE) © 2026 Dawid Wenderski
