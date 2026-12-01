@@ -2,6 +2,7 @@ name: test
 
 on:
   push:
+    branches: [main]
   pull_request:
   # Daily, so a new Herdr release is checked within a day of shipping.
   schedule:
@@ -15,10 +16,10 @@ jobs:
   unit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
       - run: node --test tests/history.test.mjs tests/version.test.mjs
 
   # Load the mod the way Herdr does, with `herdr-app check`, on the latest
@@ -27,7 +28,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Download the latest Herdr
         run: |
           curl -fsSL --retry 3 https://releases.herdr.dev/app/latest.json -o "$RUNNER_TEMP/latest.json"
