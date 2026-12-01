@@ -4,6 +4,12 @@ What changed in each version of Nav history, newest first. Versions follow
 [semver](https://semver.org): a new minor for new things, a new patch for fixes.
 **Nav history: status** in the palette shows the version you have.
 
+## [0.1.1] - 2026-12-01
+
+### Fixed
+
+- The history is now kept between starts, saved in `data/nav-history/history.json` in your Herdr home. 0.1.0 lost it on every restart.
+
 ## [0.1.0] - 2026-12-01
 
 The first version.

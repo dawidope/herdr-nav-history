@@ -19,7 +19,7 @@ A [Herdr mod](https://herdr.dev/mods): no change to the app itself.
   arrive) merge into one step, so Back takes you to where you *were working*.
 - It works like a browser: going somewhere new after going back drops the
   forward steps. Closed panes are skipped. At most 50 steps each way by default. The
-  history is kept between starts.
+  history is kept between starts, in `data/nav-history/history.json` in your Herdr home.
 
 Not (yet) tracked: which file you open inside Files or Changes, and terminal
 blocks that a layout places outside the panes.
@@ -94,7 +94,7 @@ the top-left corner (the trick from
   terminals too;
 - goes back with `pane.focus` (which also selects the tab and space), then
   `layout.select` / `layout.show` / `layout.hide` for the panel;
-- keeps the history in the mod's `localStorage`.
+- keeps the history in `data/nav-history/history.json` (not `localStorage`: Herdr keeps that per props, and the kept window's props change on every start).
 
 Limits of doing this as a mod: it acts on the button's release, and the press
 still reaches the terminal under the pointer (harmless unless a program there

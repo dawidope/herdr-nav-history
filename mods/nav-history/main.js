@@ -29,11 +29,13 @@ import {
 import { createHistory, observe, step, timeline, save, load, configure, parseSettings, DEFAULTS } from "./history.js";
 
 /** This build. Keep in step with CHANGELOG.md (a test checks). */
-export const VERSION = "0.1.0";
+export const VERSION = "0.1.1";
 const NAME = "nav-history";
 // Herdr reads an overlay size of 1 or less as a share of the window: keep it above 1.
 const SIZE = 2;
-const STORE = "nav-history.v1";
+// The history lives in a file of its own (historyPath): localStorage is kept per props,
+// and the tracker's props (its overlay id) change every time Herdr reopens it.
+const STORE = "nav-history.v1"; // 0.1.0's localStorage key, read once to carry it over
 // How long after focusing a pane we set its panel: the tabs mod restores each
 // space's own panel when the space changes, and ours has to land after that.
 const PANEL_DELAY_MS = 300;
@@ -41,8 +43,20 @@ const PANEL_NAMES = { files: "Files", changes: "Changes" };
 const SETTINGS_FILE = "nav-history.json";
 const SETTINGS_POLL_MS = 3000;
 
+function home() {
+  return appHome().replace(/[\\/]+$/, "");
+}
+
 function settingsPath() {
-  return `${appHome().replace(/[\\/]+$/, "")}/${SETTINGS_FILE}`;
+  return `${home()}/${SETTINGS_FILE}`;
+}
+
+function historyDir() {
+  return `${home()}/data/${NAME}`;
+}
+
+function historyPath() {
+  return `${historyDir()}/history.json`;
 }
 
 // The live tracker, for the list dialog (module scope is shared by a mod's copies).
@@ -112,7 +126,11 @@ export default class NavHistory extends View {
       openOverlay(trackerWindow());
       return;
     }
-    this.history = null; // loaded on the first render that sees panes
+    this.history = null; // loaded on the first render that sees panes and the saved file
+    this.saved = undefined; // the saved history's text once read
+    this.pendingSave = null;
+    this.saving = false;
+    this.saveError = null;
     this.settings = { ...DEFAULTS };
     this.settingsText = null;
     this.settingsError = null;
@@ -121,6 +139,16 @@ export default class NavHistory extends View {
       for (;;) this.command(await nextCommand(), cx);
     });
     this.readSettings(cx);
+    cx.spawn(async (cx) => {
+      let text = null;
+      try {
+        text = await readTextFile(historyPath());
+      } catch {
+        text = null;
+      }
+      this.saved = text ?? localStorage.getItem(STORE) ?? "";
+      cx.notify();
+    });
     cx.timer.every(SETTINGS_POLL_MS, (cx) => this.readSettings(cx));
   }
 
@@ -202,8 +230,30 @@ export default class NavHistory extends View {
     openOverlay({ mod: NAME, kind: "dialog", width: 560, height: 440, props: { role: "list" } });
   }
 
+  /** Saves the history to its file; one write at a time, the latest wins. */
   persist() {
-    if (this.history) localStorage.setItem(STORE, save(this.history));
+    if (!this.history) return;
+    this.pendingSave = save(this.history);
+    if (!this.saving) this.flushSave();
+  }
+
+  async flushSave() {
+    this.saving = true;
+    try {
+      while (this.pendingSave !== null) {
+        const text = this.pendingSave;
+        this.pendingSave = null;
+        await fs.mkdir(historyDir(), { recursive: true });
+        await fs.writeFile(historyPath(), text);
+      }
+      this.saveError = null;
+    } catch (e) {
+      const msg = `Couldn't save the history to ${historyPath()}: ${e?.message ?? e}`;
+      if (msg !== this.saveError) notify({ title: "Nav history", body: msg, level: "warning", timeout: 6000 });
+      this.saveError = msg;
+    } finally {
+      this.saving = false;
+    }
   }
 
   /** n steps back (< 0) or forward (> 0). */
@@ -227,9 +277,10 @@ export default class NavHistory extends View {
   trackerRender() {
     const all = panes();
     if (!this.history) {
-      if (!all.length) return div(); // the layout isn't loaded yet
+      // Wait for the layout (no panes yet would drop every saved place) and the file.
+      if (!all.length || this.saved === undefined) return div();
       const live = new Set(all.map((p) => p.pane));
-      this.history = load(localStorage.getItem(STORE) ?? "", (id) => live.has(id), this.settings);
+      this.history = load(this.saved, (id) => live.has(id), this.settings);
     }
     const s = this.settings;
     const f = focused();

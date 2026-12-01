@@ -24,7 +24,7 @@ Back and forward through where you've been, like a browser, Slack or VS Code. Th
 - **Like a browser**: Back steps to the previous place and puts where you were on the forward list; going somewhere new drops the forward list. The same place twice in a row is kept once. Up to `max` places each way (50 by default); the oldest go first.
 - **Going to a place**: focus its pane (`pane.focus`, which also shows its tab and space), then 300 ms later, if you are still on that pane, show its panel as it was: `layout.select {stack: "panel-body", child}` + `layout.show {id: "panel"}`, or `layout.hide {id: "panel"}`. For 1000 ms after a jump, where focus and the panel settle is not a new visit (the tabs mod restores each space's own panel when the space changes).
 - **Closed panes** are skipped, both ways, and dropped when the history is loaded.
-- **Kept between starts** in the mod's `localStorage`, loaded on the first render that sees panes (before the layout loads, `panes()` is empty and would wipe it).
+- **Kept between starts** in `<Herdr home>/data/nav-history/history.json` (`fs/promises` `mkdir` + `writeFile`, one write at a time, the latest wins), read once when the tracker starts and loaded on the first render that also sees panes (before the layout loads, `panes()` is empty and would wipe it). Not `localStorage`: it is kept per props, and a kept window reopens with a new overlay id in its props, so every start would get an empty store.
 - **Mouse**: the side buttons step one place back or forward anywhere in the window, over terminals too, on release. In the list, a click goes to that row.
 - **Keys** (from this repo's `keys.json`; `keys.macos.json` on macOS has `cmd-shift-h` for the list, since Herdr's Mac keys use cmd): `alt-shift-left` back, `alt-shift-right` forward, `ctrl-shift-h` the list. In the list: Up and Down move, stopping at the ends, Enter goes, Escape closes. Going from the list may take several steps at once.
 - **Palette**: "Nav history: start, list, back, forward, status, settings, clear, stop". The palette's back, forward and list run `nav-history.menu-*`, so they work with `"keys": false`.
@@ -42,9 +42,9 @@ Back and forward through where you've been, like a browser, Slack or VS Code. Th
     - `"list"`: the dialog, `openOverlay({ kind: "dialog", width: 560, height: 440, props: { role: "list" } })`. It reads the tracker through module scope and asks it to go with the `nav-history.jump` command, since the list closes (and its timers with it) as you choose.
 - **A `keys.json` snippet** (and `keys.macos.json` for macOS), merged into the person's `global` keys.
 - **`preview.png`** is drawn from `assets/preview.html` (a mock-up with made-up project names), rendered at 1280×800 with a headless browser.
-- **`herdr` functions**: `focused`, `panes`, `spaces`, `layout`, `run`, `props`, `theme`, `appHome`, `readTextFile`, `openOverlay`, `closeOverlay`, `nextCommand`, `notify`; `localStorage`; `fs/promises` `writeFile` (only `nav-history.json`).
+- **`herdr` functions**: `focused`, `panes`, `spaces`, `layout`, `run`, `props`, `theme`, `appHome`, `readTextFile`, `openOverlay`, `closeOverlay`, `nextCommand`, `notify`; `localStorage`; `fs/promises` `mkdir` and `writeFile` (only `nav-history.json` and `data/nav-history/history.json`).
 - **Commands run**: `pane.focus`, `layout.select`, `layout.show`, `layout.hide`, `nav-history.jump`.
-- No programs, no network; the only file outside the mod is `nav-history.json` in the Herdr home.
+- No programs, no network; the only files outside the mod are `nav-history.json` and `data/nav-history/history.json` in the Herdr home.
 
 ## Watch out
 
