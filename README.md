@@ -66,6 +66,18 @@ ignored with a warning, and its default is used.
 
 ## Install
 
+The quick way: tell your agent (Claude Code, Codex, …) in a Herdr terminal:
+
+```
+Read ~/.config/herdr-app/AGENTS.md, then add this mod: https://github.com/dawidope/herdr-nav-history/tree/main
+```
+
+It reads Herdr's guide, copies the mod, merges the keys and checks it, the way
+the [Herdr gallery](https://herdr.dev/gallery/?type=mods) installs mods. Then
+start it once: palette → **Nav history: start**.
+
+By hand:
+
 1. Copy `mods/nav-history/` into your Herdr home's `mods/`:
    - Windows: `%USERPROFILE%\.config\herdr-app\mods\nav-history\`
    - macOS / Linux: `~/.config/herdr-app/mods/nav-history/`
