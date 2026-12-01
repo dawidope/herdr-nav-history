@@ -26,7 +26,7 @@ blocks that a layout places outside the panes.
 
 ## Use
 
-| | |
+| Input | What it does |
 |---|---|
 | Mouse back / forward side buttons | one step back / forward, anywhere in the window |
 | `Alt+Shift+←` / `Alt+Shift+→` (macOS `⌥⇧←` / `⌥⇧→`) | the same, from the keyboard |
