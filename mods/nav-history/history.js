@@ -3,7 +3,7 @@
 // "changes" or null. Pure: no Herdr calls, so it can be tested with plain node.
 
 /** At most this many places each way, unless nav-history.json says otherwise. */
-export const CAP = 100;
+export const CAP = 50;
 /** After our own jump, focus and the panel may settle elsewhere: that is not a visit. */
 export const SETTLE_MS = 1000;
 /** Quick changes inside one tab (arrow keys, clicks, a panel opening) count as one visit. */

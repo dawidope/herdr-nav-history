@@ -18,7 +18,7 @@ A [Herdr mod](https://herdr.dev/mods): no change to the app itself.
 - Quick changes inside one tab (arrow-key hops, a panel opening right after you
   arrive) merge into one step, so Back takes you to where you *were working*.
 - It works like a browser: going somewhere new after going back drops the
-  forward steps. Closed panes are skipped. At most 100 steps each way. The
+  forward steps. Closed panes are skipped. At most 50 steps each way by default. The
   history is kept between starts.
 
 Not (yet) tracked: which file you open inside Files or Changes, and terminal
@@ -48,7 +48,7 @@ seconds, no restart.
   "swap_buttons": false,
   "panels": true,
   "merge_ms": 1000,
-  "max": 100
+  "max": 50
 }
 ```
 
@@ -59,7 +59,7 @@ seconds, no restart.
 | `swap_buttons` | `false` | swap back and forward on the mouse |
 | `panels` | `true` | opening Files or Changes is a step, and going back restores the panel |
 | `merge_ms` | `1000` | changes in one tab closer than this merge into one step; `0`: never |
-| `max` | `100` | steps kept each way (1–1000) |
+| `max` | `50` | steps kept each way (1–1000) |
 
 Mouse only: `"keys": false`. Keys only: `"mouse": false`. A wrong value is
 ignored with a warning, and its default is used.
