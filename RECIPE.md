@@ -26,7 +26,7 @@ Back and forward through where you've been, like a browser, Slack or VS Code. Th
 - **Closed panes** are skipped, both ways, and dropped when the history is loaded.
 - **Kept between starts** in the mod's `localStorage`, loaded on the first render that sees panes (before the layout loads, `panes()` is empty and would wipe it).
 - **Mouse**: the side buttons step one place back or forward anywhere in the window, over terminals too, on release. In the list, a click goes to that row.
-- **Keys** (from this repo's `keys.json`): `alt-shift-left` back, `alt-shift-right` forward, `ctrl-shift-h` the list. In the list: Up and Down move, stopping at the ends, Enter goes, Escape closes. Going from the list may take several steps at once.
+- **Keys** (from this repo's `keys.json`; `keys.macos.json` on macOS has `cmd-shift-h` for the list, since Herdr's Mac keys use cmd): `alt-shift-left` back, `alt-shift-right` forward, `ctrl-shift-h` the list. In the list: Up and Down move, stopping at the ends, Enter goes, Escape closes. Going from the list may take several steps at once.
 - **Palette**: "Nav history: start, list, back, forward, status, clear, stop".
 - Agent statuses (working, blocked, done, idle) aren't shown: they don't change where you've been.
 
@@ -39,7 +39,8 @@ Back and forward through where you've been, like a browser, Slack or VS Code. Th
     - none: started by `mod.open`; opens the tracker and closes itself;
     - `"tracker"`: `openOverlay({ mod: "nav-history", kind: "window", key: "nav-history-tracker", keep: true, frame: "none", width: 2, height: 2, at: {x: 0, y: 0}, props: { role: "tracker", size: 2 } })`. Its render reads `focused()` and the layout's `panel` (hidden) and `panel-body` (active) nodes and records the place; its root `div` has `on_window_mouse_up("back" | "forward")`; it answers `nextCommand()`;
     - `"list"`: the dialog, `openOverlay({ kind: "dialog", width: 560, height: 440, props: { role: "list" } })`. It reads the tracker through module scope and asks it to go with the `nav-history.jump` command, since the list closes (and its timers with it) as you choose.
-- **A `keys.json` snippet**, merged into the person's `global` keys.
+- **A `keys.json` snippet** (and `keys.macos.json` for macOS), merged into the person's `global` keys.
+- **`preview.png`** is drawn from `assets/preview.html` (a mock-up with made-up project names), rendered at 1280×800 with a headless browser.
 - **`herdr` functions**: `focused`, `panes`, `spaces`, `layout`, `run`, `props`, `theme`, `openOverlay`, `closeOverlay`, `nextCommand`, `notify`; `localStorage`.
 - **Commands run**: `pane.focus`, `layout.select`, `layout.show`, `layout.hide`, `nav-history.jump`.
 - No programs, no network, no files outside the mod.

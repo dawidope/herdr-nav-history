@@ -1,5 +1,7 @@
 # Nav history for Herdr
 
+![Nav history](preview.png)
+
 Back and forward through where you've been in [Herdr](https://herdr.dev), like a
 browser, Slack or VS Code: press the **mouse back/forward side buttons** (or a
 key) and you step back through the agents, terminals, tabs and spaces you were
@@ -27,8 +29,8 @@ blocks that a layout places outside the panes.
 | | |
 |---|---|
 | Mouse back / forward side buttons | one step back / forward, anywhere in the window |
-| `alt-shift-left` / `alt-shift-right` | the same, from the keyboard |
-| `ctrl-shift-h` | the history as a list: ↑↓, Enter to go, Esc |
+| `Alt+Shift+←` / `Alt+Shift+→` (macOS `⌥⇧←` / `⌥⇧→`) | the same, from the keyboard |
+| `Ctrl+Shift+H` (macOS `⌘⇧H`) | the history as a list: ↑↓, Enter to go, Esc |
 | Palette: "Nav history: …" | start, list, back, forward, status, clear, stop |
 
 ## Install
@@ -36,8 +38,9 @@ blocks that a layout places outside the panes.
 1. Copy `mods/nav-history/` into your Herdr home's `mods/`:
    - Windows: `%USERPROFILE%\.config\herdr-app\mods\nav-history\`
    - macOS / Linux: `~/.config/herdr-app/mods/nav-history/`
-2. Optional keys: merge `keys.json` from this repo into your
-   `~/.config/herdr-app/keys.json` under `"global"`. Note: once you edit that
+2. Optional keys: merge this repo's `keys.json` (Windows, Linux) or
+   `keys.macos.json` (macOS) into your `~/.config/herdr-app/keys.json` under
+   `"global"`. Change the keys to any you like there. Note: once you edit that
    file, Herdr keeps it as yours and stops upgrading it with new default keys.
 3. Check it: `herdr-app check ~/.config/herdr-app/mods/nav-history`
 4. Start it once: palette → **Nav history: start**, or
