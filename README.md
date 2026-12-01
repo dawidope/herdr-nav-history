@@ -31,7 +31,38 @@ blocks that a layout places outside the panes.
 | Mouse back / forward side buttons | one step back / forward, anywhere in the window |
 | `Alt+Shift+←` / `Alt+Shift+→` (macOS `⌥⇧←` / `⌥⇧→`) | the same, from the keyboard |
 | `Ctrl+Shift+H` (macOS `⌘⇧H`) | the history as a list: ↑↓, Enter to go, Esc |
-| Palette: "Nav history: …" | start, list, back, forward, status, clear, stop |
+| Palette: "Nav history: …" | start, list, back, forward, status, settings, clear, stop |
+
+## Settings
+
+Optional: `~/.config/herdr-app/nav-history.json` (Windows:
+`%USERPROFILE%\.config\herdr-app
+av-history.json`). Palette → **Nav history:
+settings** creates it with the defaults. Saved changes apply within a few
+seconds, no restart.
+
+```json
+{
+  "mouse": true,
+  "keys": true,
+  "swap_buttons": false,
+  "panels": true,
+  "merge_ms": 1000,
+  "max": 100
+}
+```
+
+| Key | Default | |
+|---|---|---|
+| `mouse` | `true` | the mouse side buttons step back/forward |
+| `keys` | `true` | the keys from `keys.json` work (the palette always does) |
+| `swap_buttons` | `false` | swap back and forward on the mouse |
+| `panels` | `true` | opening Files or Changes is a step, and going back restores the panel |
+| `merge_ms` | `1000` | changes in one tab closer than this merge into one step; `0`: never |
+| `max` | `100` | steps kept each way (1–1000) |
+
+Mouse only: `"keys": false`. Keys only: `"mouse": false`. A wrong value is
+ignored with a warning, and its default is used.
 
 ## Install
 

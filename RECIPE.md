@@ -27,7 +27,8 @@ Back and forward through where you've been, like a browser, Slack or VS Code. Th
 - **Kept between starts** in the mod's `localStorage`, loaded on the first render that sees panes (before the layout loads, `panes()` is empty and would wipe it).
 - **Mouse**: the side buttons step one place back or forward anywhere in the window, over terminals too, on release. In the list, a click goes to that row.
 - **Keys** (from this repo's `keys.json`; `keys.macos.json` on macOS has `cmd-shift-h` for the list, since Herdr's Mac keys use cmd): `alt-shift-left` back, `alt-shift-right` forward, `ctrl-shift-h` the list. In the list: Up and Down move, stopping at the ends, Enter goes, Escape closes. Going from the list may take several steps at once.
-- **Palette**: "Nav history: start, list, back, forward, status, clear, stop".
+- **Palette**: "Nav history: start, list, back, forward, status, settings, clear, stop". The palette's back, forward and list run `nav-history.menu-*`, so they work with `"keys": false`.
+- **Settings**: `<Herdr home>/nav-history.json`, optional, read when the tracker starts and every 3 s after; a changed file applies at once (a smaller `max` drops the oldest places). Keys: `mouse` (true), `keys` (true: `nav-history.back|forward|list` from keys.json act; false: they do nothing), `swap_buttons` (false), `panels` (true: the panel is part of a place and restored; false: never recorded or touched), `merge_ms` (1000, 0–60000), `max` (100, 1–1000). Invalid JSON or a wrong type or range keeps the defaults for those keys and shows a warning toast once per distinct message. "Nav history: settings" writes the file with the defaults when it's missing (`fs/promises` `writeFile`) and toasts its path.
 - Agent statuses (working, blocked, done, idle) aren't shown: they don't change where you've been.
 
 ## Built from
@@ -41,9 +42,9 @@ Back and forward through where you've been, like a browser, Slack or VS Code. Th
     - `"list"`: the dialog, `openOverlay({ kind: "dialog", width: 560, height: 440, props: { role: "list" } })`. It reads the tracker through module scope and asks it to go with the `nav-history.jump` command, since the list closes (and its timers with it) as you choose.
 - **A `keys.json` snippet** (and `keys.macos.json` for macOS), merged into the person's `global` keys.
 - **`preview.png`** is drawn from `assets/preview.html` (a mock-up with made-up project names), rendered at 1280×800 with a headless browser.
-- **`herdr` functions**: `focused`, `panes`, `spaces`, `layout`, `run`, `props`, `theme`, `openOverlay`, `closeOverlay`, `nextCommand`, `notify`; `localStorage`.
+- **`herdr` functions**: `focused`, `panes`, `spaces`, `layout`, `run`, `props`, `theme`, `appHome`, `readTextFile`, `openOverlay`, `closeOverlay`, `nextCommand`, `notify`; `localStorage`; `fs/promises` `writeFile` (only `nav-history.json`).
 - **Commands run**: `pane.focus`, `layout.select`, `layout.show`, `layout.hide`, `nav-history.jump`.
-- No programs, no network, no files outside the mod.
+- No programs, no network; the only file outside the mod is `nav-history.json` in the Herdr home.
 
 ## Watch out
 

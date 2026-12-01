@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createHistory, observe, step, timeline, save, load, CAP, MERGE_MS, SETTLE_MS } from "../mods/nav-history/history.js";
+import { createHistory, observe, step, timeline, save, load, configure, parseSettings, DEFAULTS, CAP, MERGE_MS, SETTLE_MS } from "../mods/nav-history/history.js";
 
 const all = () => true;
 const P = (pane, tab = pane, panel = null) => ({ pane, tab, space: "s", panel });
@@ -114,4 +114,35 @@ test("saved history comes back without closed panes", () => {
   assert.equal(back.current.panel, "files");
   assert.deepEqual(panes(back.forward), ["d"]);
   assert.deepEqual(load("not json", all), createHistory());
+});
+
+test("settings: defaults when missing, values when right, warnings when wrong", () => {
+  assert.deepEqual(parseSettings(null), { settings: DEFAULTS, error: null });
+  assert.deepEqual(parseSettings("  "), { settings: DEFAULTS, error: null });
+  const ok = parseSettings('{"mouse": false, "keys": false, "swap_buttons": true, "panels": false, "merge_ms": 0, "max": 20}');
+  assert.deepEqual(ok, { settings: { mouse: false, keys: false, swap_buttons: true, panels: false, merge_ms: 0, max: 20 }, error: null });
+  const bad = parseSettings('{"mouse": "no", "max": 0, "merge_ms": 500}');
+  assert.equal(bad.settings.mouse, true);
+  assert.equal(bad.settings.max, CAP);
+  assert.equal(bad.settings.merge_ms, 500);
+  assert.match(bad.error, /mouse, max/);
+  assert.match(parseSettings("{oops").error, /valid JSON/);
+  assert.match(parseSettings("[1]").error, /object/);
+  assert.equal(parseSettings('{"max": 99999}').settings.max, 1000);
+});
+
+test("settings: merge_ms 0 makes every pane change a step", () => {
+  const h = createHistory({ merge_ms: 0 });
+  observe(h, P("p1", "T"), 0);
+  observe(h, P("p2", "T"), 10);
+  observe(h, P("p3", "T"), 20);
+  assert.deepEqual(panes(h.back), ["p1", "p2"]);
+});
+
+test("settings: a smaller max drops the oldest places", () => {
+  const [h] = visits("a", "b", "c", "d", "e");
+  configure(h, { max: 2, merge_ms: MERGE_MS });
+  assert.deepEqual(panes(h.back), ["c", "d"]);
+  observe(h, P("f"), 999_999);
+  assert.deepEqual(panes(h.back), ["d", "e"]);
 });

@@ -9,16 +9,21 @@
 //   next start; a layout switch closes it (start it again there);
 // - "list": the history as a dialog (`nav-history.list`).
 //
-// Commands (keys.json, palette): nav-history.back, .forward, .list, .status, .clear, .stop
-// (.jump is the list's).
+// Commands: nav-history.back, .forward, .list are for keys.json (off with "keys": false);
+// the palette uses .menu-back, .menu-forward, .menu-list, which always work; also .status,
+// .settings, .clear, .stop (.jump is the list's).
+//
+// Settings: <Herdr home>/nav-history.json, read every few seconds (see history.js DEFAULTS):
+//   { "mouse": true, "keys": true, "swap_buttons": false, "panels": true, "merge_ms": 1000, "max": 100 }
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
+import * as fs from "fs/promises";
 import {
-  focused, panes, spaces, layout, run, props, theme,
+  focused, panes, spaces, layout, run, props, theme, appHome, readTextFile,
   openOverlay, closeOverlay, nextCommand, notify,
 } from "herdr";
-import { createHistory, observe, step, timeline, save, load } from "./history.js";
+import { createHistory, observe, step, timeline, save, load, configure, parseSettings, DEFAULTS } from "./history.js";
 
 const NAME = "nav-history";
 // Herdr reads an overlay size of 1 or less as a share of the window: keep it above 1.
@@ -28,6 +33,12 @@ const STORE = "nav-history.v1";
 // space's own panel when the space changes, and ours has to land after that.
 const PANEL_DELAY_MS = 300;
 const PANEL_NAMES = { files: "Files", changes: "Changes" };
+const SETTINGS_FILE = "nav-history.json";
+const SETTINGS_POLL_MS = 3000;
+
+function settingsPath() {
+  return `${appHome().replace(/[\\/]+$/, "")}/${SETTINGS_FILE}`;
+}
 
 // The live tracker, for the list dialog (module scope is shared by a mod's copies).
 let tracker = null;
@@ -97,10 +108,50 @@ export default class NavHistory extends View {
       return;
     }
     this.history = null; // loaded on the first render that sees panes
+    this.settings = { ...DEFAULTS };
+    this.settingsText = null;
+    this.settingsError = null;
     tracker = this;
     cx.spawn(async (cx) => {
       for (;;) this.command(await nextCommand(), cx);
     });
+    this.readSettings(cx);
+    cx.timer.every(SETTINGS_POLL_MS, (cx) => this.readSettings(cx));
+  }
+
+  /** Reads nav-history.json; applies it when it changed. */
+  readSettings(cx) {
+    cx.spawn(async (cx) => {
+      let text;
+      try {
+        text = await readTextFile(settingsPath());
+      } catch {
+        text = null;
+      }
+      if (text === this.settingsText) return;
+      this.settingsText = text;
+      const { settings, error } = parseSettings(text);
+      this.settings = settings;
+      if (this.history) configure(this.history, settings);
+      if (error && error !== this.settingsError) notify({ title: "Nav history settings", body: error, level: "warning", timeout: 6000 });
+      this.settingsError = error;
+      cx.notify();
+    });
+  }
+
+  /** Writes nav-history.json with the defaults when there is none, and says where it is. */
+  async writeSettings() {
+    const path = settingsPath();
+    let made = false;
+    try {
+      if ((await readTextFile(path)) === null) {
+        await fs.writeFile(path, JSON.stringify(DEFAULTS, null, 2) + "\n");
+        made = true;
+      }
+      notify({ title: "Nav history settings", body: `${made ? "Created" : "Edit"} ${path}: mouse, keys, swap_buttons, panels, merge_ms, max. Saved changes apply within seconds.`, timeout: 8000 });
+    } catch (e) {
+      notify({ title: "Nav history settings", body: `Couldn't write ${path}: ${e?.message ?? e}`, level: "error", timeout: 8000 });
+    }
   }
 
   async close() {
@@ -110,6 +161,9 @@ export default class NavHistory extends View {
   // ---- the tracker
 
   command(name, cx) {
+    // Keys from keys.json can be turned off; the palette's menu-* always works.
+    if (["back", "forward", "list"].includes(name) && !this.settings.keys) return;
+    if (name.startsWith("menu-")) name = name.slice(5);
     if (name === "back") this.go(-1, cx);
     else if (name === "forward") this.go(1, cx);
     else if (name === "jump") {
@@ -131,6 +185,8 @@ export default class NavHistory extends View {
       this.history = createHistory();
       this.persist();
       notify({ title: "Nav history cleared", timeout: 2000 });
+    } else if (name === "settings") {
+      this.writeSettings();
     } else if (name === "stop") {
       closeOverlay(props().overlay);
       notify({ title: "Nav history off", body: "Start it again with mod.open nav-history.", timeout: 3000 });
@@ -153,6 +209,7 @@ export default class NavHistory extends View {
     if (!target) return;
     run("pane.focus", { pane: target.pane });
     this.persist();
+    if (!this.settings.panels) return;
     cx.timer.after(PANEL_DELAY_MS, () => {
       const h = this.history;
       if (h?.current?.pane !== target.pane) return; // you moved on meanwhile
@@ -167,16 +224,21 @@ export default class NavHistory extends View {
     if (!this.history) {
       if (!all.length) return div(); // the layout isn't loaded yet
       const live = new Set(all.map((p) => p.pane));
-      this.history = load(localStorage.getItem(STORE) ?? "", (id) => live.has(id));
+      this.history = load(localStorage.getItem(STORE) ?? "", (id) => live.has(id), this.settings);
     }
+    const s = this.settings;
     const f = focused();
     // pane is null on layout terminal blocks and mod blocks: those aren't places here.
-    if (f?.pane && observe(this.history, { pane: f.pane, tab: f.tab, space: f.space, panel: panelNow() }, Date.now())) {
+    const panel = s.panels ? panelNow() : null;
+    if (f?.pane && observe(this.history, { pane: f.pane, tab: f.tab, space: f.space, panel }, Date.now())) {
       this.persist();
     }
-    return div().id(NAME).size_full()
-      .on_window_mouse_up("back", (_e, cx) => this.go(-1, cx))
-      .on_window_mouse_up("forward", (_e, cx) => this.go(1, cx));
+    const root = div().id(NAME).size_full();
+    if (!s.mouse) return root;
+    const back = s.swap_buttons ? 1 : -1;
+    return root
+      .on_window_mouse_up("back", (_e, cx) => this.go(back, cx))
+      .on_window_mouse_up("forward", (_e, cx) => this.go(-back, cx));
   }
 
   // ---- the list
