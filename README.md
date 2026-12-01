@@ -1,0 +1,80 @@
+# Nav history for Herdr
+
+Back and forward through where you've been in [Herdr](https://herdr.dev), like a
+browser, Slack or VS Code: press the **mouse back/forward side buttons** (or a
+key) and you step back through the agents, terminals, tabs and spaces you were
+in, and the Files or Changes panel you had open beside them.
+
+A [Herdr mod](https://herdr.dev/mods): no change to the app itself.
+
+## What counts as a place
+
+- **A pane you focus**: an agent, a terminal, a mod pane. So switching tabs
+  and spaces counts too, however you switched (click, key, agent list, an agent).
+- **The side panel beside it**: opening Files, switching to Changes or closing
+  the panel is a step of its own. Going back reopens the panel it was.
+- Quick changes inside one tab (arrow-key hops, a panel opening right after you
+  arrive) merge into one step, so Back takes you to where you *were working*.
+- It works like a browser: going somewhere new after going back drops the
+  forward steps. Closed panes are skipped. At most 100 steps each way. The
+  history is kept between starts.
+
+Not (yet) tracked: which file you open inside Files or Changes, and terminal
+blocks that a layout places outside the panes.
+
+## Use
+
+| | |
+|---|---|
+| Mouse back / forward side buttons | one step back / forward, anywhere in the window |
+| `alt-shift-left` / `alt-shift-right` | the same, from the keyboard |
+| `ctrl-shift-h` | the history as a list: ↑↓, Enter to go, Esc |
+| Palette: "Nav history: …" | start, list, back, forward, status, clear, stop |
+
+## Install
+
+1. Copy `mods/nav-history/` into your Herdr home's `mods/`:
+   - Windows: `%USERPROFILE%\.config\herdr-app\mods\nav-history\`
+   - macOS / Linux: `~/.config/herdr-app/mods/nav-history/`
+2. Optional keys: merge `keys.json` from this repo into your
+   `~/.config/herdr-app/keys.json` under `"global"`. Note: once you edit that
+   file, Herdr keeps it as yours and stops upgrading it with new default keys.
+3. Check it: `herdr-app check ~/.config/herdr-app/mods/nav-history`
+4. Start it once: palette → **Nav history: start**, or
+   `herdr-app do mod.open '{"name":"nav-history"}'`.
+   It comes back on its own on the next start.
+
+Switching layouts closes it: start it again in that layout.
+**Nav history: stop** turns it off.
+
+## How it works
+
+A mod only hears the mouse while it is drawn, and Herdr's shipped layouts don't
+dock new mods. So `nav-history` opens itself as a kept, frameless 2 px window in
+the top-left corner (the trick from
+[herdr-recall](https://github.com/shihyuho/herdr-recall)). There it:
+
+- reads `focused()` and the layout's `panel` / `panel-body` on every change and
+  records the place (`history.js`, pure and tested);
+- hears the side buttons with `on_window_mouse_up("back" | "forward")`, over
+  terminals too;
+- goes back with `pane.focus` (which also selects the tab and space), then
+  `layout.select` / `layout.show` / `layout.hide` for the panel;
+- keeps the history in the mod's `localStorage`.
+
+Limits of doing this as a mod: it acts on the button's release, and the press
+still reaches the terminal under the pointer (harmless unless a program there
+uses the side buttons); and it can't see inside Herdr's own Files and Changes.
+
+## Develop
+
+```sh
+node --test tests/history.test.mjs
+herdr-app check mods/nav-history
+```
+
+Saving a file in your installed copy reloads it live.
+
+## License
+
+MIT
