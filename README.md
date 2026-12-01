@@ -66,6 +66,18 @@ Limits of doing this as a mod: it acts on the button's release, and the press
 still reaches the terminal under the pointer (harmless unless a program there
 uses the side buttons); and it can't see inside Herdr's own Files and Changes.
 
+## Similar mods
+
+- [back-and-forward](https://github.com/stefanoginella/herdr-powertools/tree/master/packages/back-and-forward)
+  in herdr-powertools (adapted from [PostHog's](https://github.com/PostHog/herdr)):
+  clickable ← → arrows in a status row, history of tabs and spaces (a pane
+  switch updates the current step), a recent-workspaces menu on right-click.
+  Side buttons over terminals need its `pane-names` header or Alt. Pick it if
+  you want visible arrows; pick this one for pane-level steps, Files/Changes,
+  plain side buttons in Herdr's own layout, keys and history kept across starts.
+- [herdr-recall](https://github.com/shihyuho/herdr-recall): a recent + fuzzy
+  switcher (most recently used first, not back/forward).
+
 ## Develop
 
 ```sh
