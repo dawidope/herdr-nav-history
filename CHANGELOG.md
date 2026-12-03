@@ -4,6 +4,13 @@ What changed in each version of Nav history, newest first. Versions follow
 [semver](https://semver.org): a new minor for new things, a new patch for fixes.
 **Nav history: status** in the palette shows the version you have.
 
+## [0.2.0] - 2026-12-03
+
+### New
+
+- Nav history follows you to another layout. Switching layouts used to stop it until you started it again there.
+- **Nav history: stop** turns it off in every layout, until **Nav history: start**.
+
 ## [0.1.1] - 2026-12-01
 
 ### Fixed

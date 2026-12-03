@@ -42,7 +42,7 @@ Back and forward through where you've been, like a browser, Slack or VS Code. Th
     - `"list"`: the dialog, `openOverlay({ kind: "dialog", width: 560, height: 440, props: { role: "list" } })`. It reads the tracker through module scope and asks it to go with the `nav-history.jump` command, since the list closes (and its timers with it) as you choose.
 - **A `keys.json` snippet** (and `keys.macos.json` for macOS), merged into the person's `global` keys.
 - **`preview.png`** is drawn from `assets/preview.html` (a mock-up with made-up project names), rendered at 1280×800 with a headless browser.
-- **`herdr` functions**: `focused`, `panes`, `spaces`, `layout`, `run`, `props`, `theme`, `appHome`, `readTextFile`, `openOverlay`, `closeOverlay`, `nextCommand`, `notify`; `localStorage`; `fs/promises` `mkdir` and `writeFile` (only `nav-history.json` and `data/nav-history/history.json`).
+- **`herdr` functions**: `focused`, `panes`, `spaces`, `layout`, `run`, `props`, `theme`, `appHome`, `readTextFile`, `openOverlay`, `closeOverlay`, `nextCommand`, `notify`, `shared`, `checking`; `localStorage`; `fs/promises` `mkdir`, `writeFile`, `exists` and `unlink` (only `nav-history.json`, `data/nav-history/history.json` and `data/nav-history/off`).
 - **Commands run**: `pane.focus`, `layout.select`, `layout.show`, `layout.hide`, `nav-history.jump`.
 - No programs, no network; the only files outside the mod are `nav-history.json` and `data/nav-history/history.json` in the Herdr home.
 
@@ -53,7 +53,7 @@ Back and forward through where you've been, like a browser, Slack or VS Code. Th
 - The tracker acts on the button's release; the press still reaches the terminal under the pointer (harmless unless a program there maps the side buttons).
 - `focused().pane` is null on layout terminal blocks and mod blocks: those aren't recorded.
 - The panel is found by the ids `panel` and `panel-body` of Herdr's main layout; in layouts without them, places have no panel.
-- A layout switch closes the tracker: start it again there.
+- A layout switch closes the tracker before the new layout shows: its `close()` waits (a few `readTextFile` calls; `shared("layout")` changes after the first on Herdr 0.1.18), then opens the tracker again unless a copy already runs there (the layout's own kept one sets the module-level `tracker`) or `data/nav-history/off` exists. Closed for any other reason (quit, reload, replaced), the layout is the same and it does nothing. **Nav history: stop** writes `off`, so other layouts' kept copies close themselves when they start; **start** removes it (not during `herdr-app check`).
 - What you open inside Files or Changes (a file, a diff) isn't recorded: Herdr's own Files and Changes don't share it.
 
 ## Done when

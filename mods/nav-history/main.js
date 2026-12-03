@@ -9,7 +9,8 @@
 // - none (started with `mod.open nav-history` or the palette): opens the tracker, then closes;
 // - "tracker": a kept, frameless 2 px window. It records every change of place, hears the
 //   side buttons anywhere in the window and answers this mod's commands. It reopens on the
-//   next start; a layout switch closes it (start it again there);
+//   next start. A layout switch closes it, so it opens itself again in the new layout
+//   (close() → followLayout); "stop" leaves a marker file so no copy comes back until "start";
 // - "list": the history as a dialog (`nav-history.list`).
 //
 // Commands: nav-history.back, .forward, .list are for keys.json (off with "keys": false);
@@ -24,12 +25,12 @@ import { v_flex, h_flex } from "gpui-base";
 import * as fs from "fs/promises";
 import {
   focused, panes, spaces, layout, run, props, theme, appHome, readTextFile,
-  openOverlay, closeOverlay, nextCommand, notify,
+  openOverlay, closeOverlay, nextCommand, notify, shared, checking,
 } from "herdr";
 import { createHistory, observe, step, timeline, save, load, configure, parseSettings, DEFAULTS } from "./history.js";
 
 /** This build. Keep in step with CHANGELOG.md (a test checks). */
-export const VERSION = "0.1.1";
+export const VERSION = "0.2.0";
 const NAME = "nav-history";
 // Herdr reads an overlay size of 1 or less as a share of the window: keep it above 1.
 const SIZE = 2;
@@ -58,6 +59,15 @@ function historyDir() {
 function historyPath() {
   return `${historyDir()}/history.json`;
 }
+
+/** Present while the person has stopped Nav history: no tracker opens until "start". */
+function offPath() {
+  return `${historyDir()}/off`;
+}
+
+// A layout switch closes the tracker before the new layout is shown: close() waits for it,
+// a few file reads at most (one is enough on Herdr 0.1.18).
+const FOLLOW_TRIES = 10;
 
 // The live tracker, for the list dialog (module scope is shared by a mod's copies).
 let tracker = null;
@@ -110,9 +120,14 @@ export default class NavHistory extends View {
     const p = props() ?? {};
     this.role = p.role ?? "start";
     if (this.role === "start") {
-      openOverlay(trackerWindow());
-      if (p.overlay) closeOverlay(p.overlay);
-      notify({ title: "Nav history on", body: "Mouse back/forward now walk through where you've been.", level: "success", timeout: 3000 });
+      cx.spawn(async () => {
+        try {
+          if (!checking() && await fs.exists(offPath())) await fs.unlink(offPath());
+        } catch {}
+        openOverlay(trackerWindow());
+        if (p.overlay) closeOverlay(p.overlay);
+        notify({ title: "Nav history on", body: "Mouse back/forward now walk through where you've been.", level: "success", timeout: 3000 });
+      });
       return;
     }
     if (this.role === "list") {
@@ -122,7 +137,9 @@ export default class NavHistory extends View {
       return;
     }
     if (p.size !== SIZE) {
-      // Kept by an earlier version at another size: reopen at this one.
+      // Kept by an earlier version at another size: reopen at this one (replacing this copy,
+      // which must not follow the layout when it closes).
+      this.stopping = true;
       openOverlay(trackerWindow());
       return;
     }
@@ -134,7 +151,17 @@ export default class NavHistory extends View {
     this.settings = { ...DEFAULTS };
     this.settingsText = null;
     this.settingsError = null;
+    this.layoutName = shared("layout");
+    this.stopping = false;
     tracker = this;
+    cx.spawn(async () => {
+      // Stopped in another layout: this kept copy goes too, and stays closed.
+      let off = false;
+      try {
+        off = await fs.exists(offPath());
+      } catch {}
+      if (off) this.stop(false);
+    });
     cx.spawn(async (cx) => {
       for (;;) this.command(await nextCommand(), cx);
     });
@@ -189,6 +216,37 @@ export default class NavHistory extends View {
 
   async close() {
     if (tracker === this) tracker = null;
+    if (this.role === "tracker" && !this.stopping) await this.followLayout();
+  }
+
+  /** Closed by a layout switch: open the tracker again in the new layout, unless one is
+   *  already there (its kept copy) or the person stopped it. Closed for any other reason
+   *  (quitting, a reload, replaced), the layout stays the same and nothing happens. */
+  async followLayout() {
+    for (let i = 0; i < FOLLOW_TRIES; i++) {
+      try {
+        await readTextFile(offPath());
+      } catch {}
+      if (shared("layout") !== this.layoutName) break;
+    }
+    if (shared("layout") === this.layoutName || tracker) return;
+    try {
+      if (await fs.exists(offPath())) return;
+    } catch {}
+    openOverlay(trackerWindow());
+  }
+
+  /** Closes this tracker; `forAll` also keeps every other layout's copy from coming back. */
+  async stop(forAll) {
+    this.stopping = true;
+    if (tracker === this) tracker = null;
+    if (forAll) {
+      try {
+        await fs.mkdir(historyDir(), { recursive: true });
+        await fs.writeFile(offPath(), "Nav history is stopped. Start it from the palette: Nav history: start.\n");
+      } catch {}
+    }
+    closeOverlay(props().overlay);
   }
 
   // ---- the tracker
@@ -221,8 +279,8 @@ export default class NavHistory extends View {
     } else if (name === "settings") {
       this.writeSettings();
     } else if (name === "stop") {
-      closeOverlay(props().overlay);
-      notify({ title: "Nav history off", body: "Start it again with mod.open nav-history.", timeout: 3000 });
+      this.stop(true);
+      notify({ title: "Nav history off", body: "Off in every layout. Start it again from the palette: Nav history: start.", timeout: 3000 });
     }
   }
 

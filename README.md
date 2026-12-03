@@ -90,8 +90,8 @@ By hand:
    `herdr-app do mod.open '{"name":"nav-history"}'`.
    It comes back on its own on the next start.
 
-Switching layouts closes it: start it again in that layout.
-**Nav history: stop** turns it off.
+It follows you when you switch layouts, Herdr's own or yours.
+**Nav history: stop** turns it off in every layout, until you start it again.
 
 ## How it works
 
